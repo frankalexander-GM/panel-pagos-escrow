@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Flujo de pagos · dashboard</title>
+<style>
+  :root {
+    --bg: #070b11;
+    --nav: #0a1017;
+    --card: #0e1620;
+    --card-2: #111c28;
+    --line: #1b2836;
+    --line-soft: #16212c;
+    --text: #e8eef6;
+    --muted: #8aa0b6;
+    --dim: #5d7386;
+    --blue: #7c9cff;
+    --mint: #3ce2a4;
+    --amber: #ffb454;
+    --red: #ff6b6b;
+    --violet: #b48cff;
+    --radius: 16px;
+    --mono: "Cascadia Code", "SF Mono", Consolas, monospace;
+    --num: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    background:
+      radial-gradient(900px 600px at 12% -10%, rgba(124, 156, 255, .10), transparent 60%),
+      radial-gradient(700px 500px at 100% 0%, rgba(60, 226, 164, .07), transparent 55%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button { font: inherit; color: inherit; cursor: pointer; }
+  h1, h2, h3, p { margin: 0; }
+
+  .app {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+    min-height: 100vh;
+  }
+
+  /* ---------- barra lateral ---------- */
+  .nav {
+    border-right: 1px solid var(--line);
+    background: rgba(10, 16, 23, .8);
+    padding: 22px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+
+  .brand { display: flex; align-items: center; gap: 11px; padding: 0 6px; }
+
+  .mark {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(140deg, var(--blue), #4b6ee0);
+    box-shadow: 0 10px 24px -12px rgba(124, 156, 255, .9);
+    display: grid; place-items: center;
+    font-size: 15px; font-weight: 800; color: #0a1020;
+  }
+
+  .brand strong { display: block; font-size: 14.5px; letter-spacing: -.01em; }
+  .brand span { display: block; font-size: 10.5px; color: var(--dim); letter-spacing: .12em; text-transform: uppercase; margin-top: 2px; }
+
+  .nav nav { display: grid; gap: 3px; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: left;
+    width: 100%;
+  }
+
+  .nav-item:hover { background: rgba(255, 255, 255, .03); color: var(--text); }
+  .nav-item.active { background: rgba(124, 156, 255, .12); border-color: rgba(124, 156, 255, .25); color: var(--text); }
+  .nav-item .ico { width: 16px; text-align: center; opacity: .9; }
+  .nav-item .count {
+    margin-left: auto;
+    background: rgba(255, 255, 255, .07);
+    border-radius: 999px;
+    padding: 1px 7px;
+    font-size: 10.5px;
+    font-family: var(--mono);
+  }
+
+  .nav-foot { margin-top: auto; display: grid; gap: 9px; }
+
+  .net {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11px; color: var(--muted);
+    font-family: var(--mono);
+    padding: 8px 10px;
+    border: 1px solid var(--line-soft);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .02);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 10px var(--mint); flex: none; }
+  .dot.off { background: var(--dim); box-shadow: none; }
+
+  /* ---------- principal ---------- */
+  .main { padding: 26px 30px 60px; min-width: 0; }
+
+  .topbar {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 18px; flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+
+  .topbar h1 { font-size: 25px; letter-spacing: -.025em; font-weight: 650; }
+  .topbar p { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+
+  .top-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-size: 11.5px;
+    font-family: var(--mono);
+    color: var(--muted);
+    background: rgba(255, 255, 255, .02);
+    white-space: nowrap;
+  }
+
+  .chip.live { color: var(--mint); border-color: rgba(60, 226, 164, .4); }
+
+  .btn {
+    border: 1px solid var(--line);
+    background: var(--card-2);
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 560;
+    transition: transform .14s ease, border-color .14s ease, background .14s ease;
+  }
+
+  .btn:hover:not(:disabled) { transform: translateY(-1px); border-color: #2b3d50; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  .btn.primary {
+    background: linear-gradient(180deg, #8aa6ff, #6a8bf5);
+    border: none;
+    color: #0a1020;
+    font-weight: 700;
+    box-shadow: 0 14px 30px -18px rgba(124, 156, 255, .95);
+  }
+
+  .btn.ok { background: rgba(60, 226, 164, .12); border-color: rgba(60, 226, 164, .35); color: var(--mint); }
+  .btn.danger { background: rgba(255, 107, 107, .1); border-color: rgba(255, 107, 107, .3); color: #ffb3b3; }
+  .btn.tiny { padding: 6px 10px; font-size: 11.5px; border-radius: 8px; }
+
+  .card {
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(16, 26, 36, .85), rgba(12, 19, 27, .9));
+    border-radius: var(--radius);
+    padding: 18px 20px;
+  }
+
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .card-head h2 { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 650; }
+
+  .link { border: none; background: transparent; color: var(--blue); font-size: 12px; padding: 2px 0; }
+  .link:hover { text-decoration: underline; }
+
+  /* ---------- kpis ---------- */
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .kpi {
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(17, 28, 40, .9), rgba(11, 18, 26, .9));
+    border-radius: 14px;
+    padding: 15px 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .kpi::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent, var(--blue));
+    opacity: .9;
+  }
+
+  .kpi .k-label { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+  .kpi .k-value { font-size: 24px; font-weight: 650; margin-top: 8px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .kpi .k-value small { font-size: 11px; color: var(--muted); font-weight: 500; margin-left: 4px; letter-spacing: .02em; }
+  .kpi .k-sub { font-size: 11.5px; color: var(--muted); margin-top: 5px; }
+
+  /* ---------- flujo ---------- */
+  .flow {
+    display: grid;
+    grid-template-columns: 1fr 26px 1fr 26px 1fr;
+    gap: 6px;
+    align-items: stretch;
+    margin-bottom: 18px;
+  }
+
+  .step {
+    border: 1px solid var(--line);
+    background: rgba(14, 22, 32, .8);
+    border-radius: 14px;
+    padding: 15px 16px;
+    display: grid;
+    gap: 5px;
+    position: relative;
+  }
+
+  .step .s-num {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent, var(--blue));
+    letter-spacing: .1em;
+  }
+
+  .step h3 { font-size: 13.5px; font-weight: 600; }
+  .step .s-role { font-size: 11px; color: var(--dim); }
+  .step .s-value { font-size: 19px; font-weight: 650; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .step .s-value small { font-size: 11px; color: var(--muted); font-weight: 500; margin-left: 3px; }
+
+  .arrow { display: grid; place-items: center; color: #33465a; font-size: 16px; }
+
+  /* ---------- tabla ---------- */
+  .filters { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 13px; }
+
+  .filter {
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, .02);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  .filter.active { background: rgba(124, 156, 255, .14); border-color: rgba(124, 156, 255, .35); color: var(--text); }
+
+  .table { display: grid; gap: 2px; }
+  .thead, .trow {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1.5fr) minmax(0, 1.1fr) 108px 96px 132px;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .thead { padding: 0 8px 8px; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+
+  .trow {
+    padding: 11px 8px;
+    border-radius: 10px;
+    border-top: 1px solid var(--line-soft);
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .trow:hover { background: rgba(255, 255, 255, .022); }
+  .trow .id { font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+  .trow .concept { font-weight: 560; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trow .concept small { display: block; color: var(--dim); font-size: 10.5px; font-family: var(--mono); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; }
+  .trow .party { font-family: var(--mono); font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trow .amount { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+  .trow .amount small { color: var(--dim); font-weight: 500; margin-left: 2px; }
+  .trow .deadline { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .trow .deadline.over { color: var(--red); }
+  .trow .actions { display: flex; gap: 5px; justify-content: flex-end; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 10px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .badge.pending { color: var(--amber); background: rgba(255, 180, 84, .1); }
+  .badge.approved { color: var(--blue); background: rgba(124, 156, 255, .12); }
+  .badge.paid { color: var(--mint); background: rgba(60, 226, 164, .1); }
+  .badge.rejected { color: var(--red); background: rgba(255, 107, 107, .1); }
+  .badge.refunded { color: var(--violet); background: rgba(180, 140, 255, .12); }
+
+  .empty { color: var(--muted); font-size: 12.5px; padding: 16px 6px; }
+
+  /* ---------- actividad ---------- */
+  .feed { display: grid; gap: 2px; }
+
+  .feed-row {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto auto;
+    gap: 12px;
+    align-items: center;
+    padding: 9px 6px;
+    border-top: 1px solid var(--line-soft);
+    font-size: 12.5px;
+  }
+
+  .feed-row:first-child { border-top: none; }
+  .feed-row .f-ico { text-align: center; color: var(--dim); }
+  .feed-row .f-main { overflow: hidden; }
+  .feed-row .f-main strong { font-weight: 560; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .feed-row .f-main small { color: var(--dim); font-family: var(--mono); font-size: 10.5px; display: block; margin-top: 1px; }
+  .feed-row .f-amount { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
+
+  /* ---------- ajustes ---------- */
+  .settings { display: grid; gap: 14px; max-width: 760px; }
+
+  .field { display: grid; gap: 6px; }
+  .field label { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+
+  .field input, .field textarea, .field select {
+    background: #080e14;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 10px 11px;
+    width: 100%;
+    resize: vertical;
+  }
+
+  .field input:focus, .field textarea:focus { outline: 1px solid rgba(124, 156, 255, .5); border-color: transparent; }
+
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  .hint { color: var(--dim); font-size: 11.5px; line-height: 1.5; }
+
+  /* ---------- cajón de orden ---------- */
+  .scrim {
+    position: fixed; inset: 0;
+    background: rgba(3, 6, 10, .7);
+    backdrop-filter: blur(4px);
+    z-index: 40;
+  }
+
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0;
+    width: min(430px, 100vw);
+    background: #0a1119;
+    border-left: 1px solid var(--line);
+    z-index: 50;
+    overflow-y: auto;
+    padding: 22px;
+    display: grid;
+    gap: 18px;
+    align-content: start;
+  }
+
+  .drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .drawer-head h2 { font-size: 17px; }
+  .drawer-head p { color: var(--dim); font-family: var(--mono); font-size: 10.5px; margin-top: 4px; }
+  .x { border: none; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; padding: 2px 4px; }
+
+  .amount-big { font-size: 30px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .amount-big small { font-size: 13px; color: var(--muted); margin-left: 5px; font-weight: 500; }
+
+  .meta { display: grid; gap: 7px; font-size: 12px; }
+  .meta div { display: flex; justify-content: space-between; gap: 12px; }
+  .meta span { color: var(--muted); }
+  .meta b { font-family: var(--mono); font-weight: 500; font-size: 11px; }
+
+  .timeline { display: grid; gap: 0; margin-top: 4px; }
+
+  .tl-step { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; padding-bottom: 16px; position: relative; }
+  .tl-step:last-child { padding-bottom: 0; }
+  .tl-step::before {
+    content: "";
+    position: absolute; left: 10px; top: 20px; bottom: 0;
+    width: 1px; background: var(--line);
+  }
+  .tl-step:last-child::before { display: none; }
+
+  .tl-dot {
+    width: 21px; height: 21px; border-radius: 50%;
+    border: 1px solid var(--line);
+    background: #0b131b;
+    display: grid; place-items: center;
+    font-size: 10px; color: var(--dim);
+    z-index: 1;
+  }
+
+  .tl-step.done .tl-dot { border-color: rgba(60, 226, 164, .5); color: var(--mint); background: rgba(60, 226, 164, .08); }
+  .tl-step.active .tl-dot { border-color: var(--blue); color: var(--blue); box-shadow: 0 0 0 4px rgba(124, 156, 255, .1); }
+  .tl-step.fail .tl-dot { border-color: rgba(255, 107, 107, .5); color: var(--red); background: rgba(255, 107, 107, .08); }
+  .tl-step .tl-title { font-size: 12.5px; font-weight: 560; }
+  .tl-step .tl-sub { font-size: 11px; color: var(--dim); margin-top: 2px; }
+
+  /* ---------- modal ---------- */
+  .modal {
+    position: fixed; inset: 0;
+    z-index: 60;
+    display: grid; place-items: center;
+    padding: 20px;
+    background: rgba(3, 6, 10, .72);
+    backdrop-filter: blur(4px);
+  }
+
+  .modal-card {
+    width: min(420px, 100%);
+    background: #0b131c;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 22px;
+    display: grid;
+    gap: 14px;
+    box-shadow: 0 50px 90px -50px #000;
+  }
+
+  .modal-card h2 { font-size: 17px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px;
+    transform: translate(-50%, 16px);
+    background: #10202a;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 11px 16px;
+    font-size: 13px;
+    opacity: 0; pointer-events: none;
+    transition: all .2s ease;
+    z-index: 70;
+    max-width: min(520px, 92vw);
+    box-shadow: 0 24px 50px -30px #000;
+  }
+
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.error { border-color: rgba(255, 107, 107, .45); color: #ffd7d7; }
+  .toast.ok { border-color: rgba(60, 226, 164, .45); color: #c8ffe8; }
+
+  .badge-role { font-size: 9.5px; color: var(--dim); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; margin-left: 6px; }
+
+  @media (max-width: 1080px) {
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .flow { grid-template-columns: 1fr; }
+    .arrow { transform: rotate(90deg); height: 18px; }
+    .thead { display: none; }
+    .trow { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px; }
+    .trow .party, .trow .deadline { display: none; }
+    .trow .actions { grid-column: 1 / -1; justify-content: flex-start; }
+  }
+
+  @media (max-width: 760px) {
+    .app { grid-template-columns: 1fr; }
+    .nav { position: static; height: auto; flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; }
+    .nav nav { display: flex; gap: 4px; overflow-x: auto; }
+    .nav-item { padding: 8px 10px; white-space: nowrap; }
+    .nav-foot { margin: 0 0 0 auto; }
+    .brand span { display: none; }
+    .main { padding: 18px 14px 40px; }
+    .row-2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="nav">
+    <div class="brand">
+      <div class="mark">⇄</div>
+      <div>
+        <strong>FluxPay</strong>
+        <span>Pagos en 3 pasos</span>
+      </div>
+    </div>
+
+    <nav>
+      <button class="nav-item active" data-view="overview"><span class="ico">◧</span> Resumen</button>
+      <button class="nav-item" data-view="orders"><span class="ico">☰</span> Órdenes <span class="count" id="navCount">0</span></button>
+      <button class="nav-item" data-view="settings"><span class="ico">⚙</span> Ajustes</button>
+    </nav>
+
+    <div class="nav-foot">
+      <div class="net"><span class="dot off" id="netDot"></span><span id="netLabel">modo demo</span></div>
+      <button class="btn" id="walletBtn">Conectar wallet</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="viewTitle">Resumen</h1>
+        <p id="viewSub">Comprador paga · autorizador aprueba · receptor cobra</p>
+      </div>
+      <div class="top-actions">
+        <span class="chip" id="modeChip">demo</span>
+        <button class="btn primary" id="newOrderBtn">+ Nueva orden</button>
+      </div>
+    </header>
+
+    <section class="view" id="view-overview">
+      <div class="kpis" id="kpis"></div>
+      <div class="flow" id="flow"></div>
+      <div class="card">
+        <div class="card-head">
+          <h2>Actividad reciente</h2>
+          <button class="link" data-goto="orders">Ver todas</button>
+        </div>
+        <div class="feed" id="feed"></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-orders" hidden>
+      <div class="filters" id="filters"></div>
+      <div class="card">
+        <div class="table">
+          <div class="thead">
+            <span>Orden</span>
+            <span>Concepto</span>
+            <span>Partes</span>
+            <span style="text-align:right">Importe</span>
+            <span>Plazo</span>
+            <span style="text-align:right">Acciones</span>
+          </div>
+          <div id="ordersBody"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-settings" hidden>
+      <div class="settings">
+        <div class="card">
+          <div class="card-head"><h2>Contrato</h2><span class="chip" id="settingsMode">ETH</span></div>
+          <div class="field">
+            <label for="cfgContract">Dirección del contrato PaymentFlow</label>
+            <input id="cfgContract" placeholder="0x…" spellcheck="false" />
+          </div>
+          <div class="btn-row" style="margin-top:12px">
+            <button class="btn tiny" id="saveContract">Guardar</button>
+            <button class="btn tiny" id="connectBtn">Conectar a la cadena</button>
+          </div>
+          <p class="hint" style="margin-top:10px">El contrato indica solo si cobra en ETH o en token ERC20.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Reglas del flujo</h2></div>
+          <div class="row-2">
+            <div class="field">
+              <label for="cfgWindow">Ventana de aprobación (horas)</label>
+              <div class="btn-row">
+                <input id="cfgWindow" type="number" min="1" max="720" step="1" />
+                <button class="btn tiny" id="saveWindow">Guardar</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="cfgAuthorizer">Autorizador</label>
+              <div class="btn-row">
+                <input id="cfgAuthorizer" placeholder="0x…" spellcheck="false" />
+                <button class="btn tiny" id="saveAuthorizer">Cambiar</button>
+              </div>
+            </div>
+          </div>
+          <div class="btn-row" style="margin-top:14px">
+            <button class="btn tiny" id="pauseBtn">Pausar nuevas órdenes</button>
+          </div>
+          <p class="hint" style="margin-top:10px" id="settingsHint">Solo el dueño del contrato puede cambiar estos ajustes.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Estado</h2></div>
+          <div class="meta" id="settingsMeta"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+
+<aside class="drawer" id="drawer" hidden aria-label="Detalle de la orden">
+  <div class="drawer-head">
+    <div>
+      <h2 id="dTitle">Orden #1</h2>
+      <p id="dSub">—</p>
+    </div>
+    <button class="x" id="closeDrawer" aria-label="Cerrar">✕</button>
+  </div>
+  <div class="amount-big" id="dAmount">0<small>ETH</small></div>
+  <div class="meta" id="dMeta"></div>
+  <div class="card" style="padding:16px">
+    <div class="card-head" style="margin-bottom:10px"><h2>Flujo</h2></div>
+    <div class="timeline" id="dTimeline"></div>
+  </div>
+  <div class="btn-row" id="dActions"></div>
+</aside>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="drawer-head">
+      <h2 id="mTitle">Nueva orden</h2>
+      <button class="x" id="closeModal" aria-label="Cerrar">✕</button>
+    </div>
+
+    <div class="field">
+      <label for="fBeneficiary">Receptor del pago (dirección)</label>
+      <input id="fBeneficiary" placeholder="0x…" spellcheck="false" />
+    </div>
+
+    <div class="row-2">
+      <div class="field">
+        <label for="fAmount">Importe</label>
+        <input id="fAmount" placeholder="0.05" inputmode="decimal" />
+      </div>
+      <div class="field">
+        <label for="fConcept">Concepto</label>
+        <input id="fConcept" placeholder="Ej. Licencia anual" maxlength="120" />
+      </div>
+    </div>
+
+    <p class="hint" id="mHint">El dinero queda en escrow hasta que el autorizador apruebe.</p>
+    <div class="btn-row">
+      <button class="btn primary" id="createOrderBtn">Crear orden</button>
+      <button class="btn" id="cancelOrderBtn">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  const ME = "0x9A3f4B2c1D5e6F708192A3b4C5d6E7f8091A2b3C";
+  const OTHER_1 = "0xB2c4D9e1F3a5C7b9E2d4F6a8C0b2E4d6F8a0C2b4";
+  const OTHER_2 = "0xC3d5E7f9A1b3D5e7F9a1C3b5D7e9F1a3C5b7D9e1";
+  const OTHER_3 = "0xD4e6F8a0B2c4E6f8A0b2D4c6E8f0A2b4D6c8E0f2";
+  const OTHER_4 = "0xE5f7A9b1C3d5F7a9B1c3E5f7A9b1C3d5F7a9B1c3";
+
+  const ABI = [
+    "function createOrder(address beneficiary, uint96 amount, string concept) payable returns (uint256)",
+    "function approve(uint256 orderId)",
+    "function reject(uint256 orderId, string reason)",
+    "function claim(uint256 orderId)",
+    "function refund(uint256 orderId)",
+    "function orderInfo(uint256) view returns (tuple(address buyer, address beneficiary, uint96 amount, uint64 createdAt, uint64 deadline, uint8 status) order, string concept, string reason)",
+    "function orderCount() view returns (uint256)",
+    "function totalEscrowed() view returns (uint256)",
+    "function totalApproved() view returns (uint256)",
+    "function totalPaid() view returns (uint256)",
+    "function totalRefunded() view returns (uint256)",
+    "function authorizer() view returns (address)",
+    "function owner() view returns (address)",
+    "function paused() view returns (bool)",
+    "function approvalWindow() view returns (uint64)",
+    "function token() view returns (address)",
+    "function setAuthorizer(address)",
+    "function setApprovalWindow(uint64)",
+    "function setPaused(bool)",
+  ];
+
+  const TOKEN_ABI = [
+    "function symbol() view returns (string)",
+    "function decimals() view returns (uint8)",
+    "function balanceOf(address) view returns (uint256)",
+    "function allowance(address, address) view returns (uint256)",
+    "function approve(address, uint256) returns (bool)",
+    "function mint(address, uint256)",
+  ];
+
+  const STATUS = ["pending", "approved", "paid", "rejected", "refunded"];
+  const STATUS_LABEL = {
+    pending: "pendiente",
+    approved: "aprobada",
+    paid: "pagada",
+    rejected: "rechazada",
+    refunded: "devuelta",
+  };
+
+  const el = (id) => document.getElementById(id);
+
+  const state = {
+    mode: "demo",
+    view: "overview",
+    filter: "all",
+    symbol: "ETH",
+    decimals: 18,
+    native: true,
+    contract: "",
+    chainId: null,
+    chainLabel: "demo",
+    wallet: { address: ME, balance: 0n },
+    ownerAddress: ME,
+    authorizerAddress: ME,
+    paused: false,
+    windowSeconds: 259200,
+    totals: { escrowed: 0n, approved: 0n, paid: 0n, refunded: 0n },
+    orders: [],
+    selected: null,
+    busy: false,
+    chain: null,
+    signer: null,
+    token: null,
+    tokenAddress: null,
+  };
+
+  let toastTimer = null;
+  let demoOrderId = 0;
+
+  /* ---------------- utilidades ---------------- */
+
+  function formatUnits(value, decimals = state.decimals) {
+    const base = 10n ** BigInt(decimals);
+    const whole = value / base;
+    const fraction = (value % base).toString().padStart(decimals, "0").replace(/0+$/, "");
+    return fraction ? `${whole}.${fraction}` : `${whole}`;
+  }
+
+  function parseUnits(value, decimals = state.decimals) {
+    const clean = String(value).trim().replace(",", ".");
+    if (!/^\d*\.?\d*$/.test(clean) || clean === "" || clean === ".") throw new Error("inválido");
+    const [whole = "0", fraction = ""] = clean.split(".");
+    const padded = (fraction + "0".repeat(decimals)).slice(0, decimals);
+    return BigInt(whole || "0") * 10n ** BigInt(decimals) + BigInt(padded || "0");
+  }
+
+  const money = (amount, decimals = state.decimals) => `${formatUnits(amount, decimals)} ${state.symbol}`;
+
+  const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+
+  function shortAddress(value) {
+    return value ? `${value.slice(0, 6)}…${value.slice(-4)}` : "—";
+  }
+
+  function sameAddress(a, b) {
+    return String(a).toLowerCase() === String(b).toLowerCase();
+  }
+
+  function esc(value) {
+    return String(value).replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    })[char]);
+  }
+
+  function toast(message, kind = "") {
+    const node = el("toast");
+    node.textContent = message;
+    node.className = `toast show ${kind}`.trim();
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { node.className = "toast"; }, 3600);
+  }
+
+  function remaining(deadline) {
+    const ms = Number(deadline) * 1000 - Date.now();
+    if (ms <= 0) return "vencida";
+    const minutes = Math.floor(ms / 60000);
+    const hours = Math.floor(minutes / 60);
+    const days = Math.floor(hours / 24);
+    if (days > 0) return `${days} d ${hours % 24} h`;
+    if (hours > 0) return `${hours} h ${minutes % 60} min`;
+    return `${Math.max(1, minutes)} min`;
+  }
+
+  function isExpired(order) {
+    return order.status === "pending" && Number(order.deadline) * 1000 < Date.now();
+  }
+
+  function byId(id) {
+    return state.orders.find((order) => order.id === id) ?? null;
+  }
+
+  function canApprove(order) {
+    return order.status === "pending" && sameAddress(state.wallet.address, state.authorizerAddress) && !isExpired(order);
+  }
+
+  function canReject(order) {
+    return canApprove(order);
+  }
+
+  function canClaim(order) {
+    return order.status === "approved" && sameAddress(state.wallet.address, order.beneficiary);
+  }
+
+  function canRefund(order) {
+    if (!sameAddress(state.wallet.address, order.buyer)) return false;
+    return order.status === "rejected" || isExpired(order);
+  }
+
+  /* ---------------- demo ---------------- */
+
+  function seedDemo() {
+    const now = Math.floor(Date.now() / 1000);
+    demoOrderId = 0;
+    state.mode = "demo";
+    state.native = true;
+    state.symbol = "ETH";
+    state.decimals = 18;
+    state.chainLabel = "demo";
+    state.contract = "";
+    state.wallet = { address: ME, balance: parseUnits("12") };
+    state.ownerAddress = ME;
+    state.authorizerAddress = ME;
+    state.paused = false;
+    state.windowSeconds = 259200;
+    state.orders = [];
+
+    add({ buyer: ME, beneficiary: OTHER_1, amount: "0.05", concept: "Licencia anual", status: "pending", deadline: now + 172800, createdAt: now - 3600 });
+    add({ buyer: OTHER_2, beneficiary: ME, amount: "0.12", concept: "Servicios de diseño", status: "pending", deadline: now + 82800, createdAt: now - 7200 });
+    add({ buyer: ME, beneficiary: OTHER_3, amount: "0.08", concept: "Hosting marzo", status: "approved", deadline: now + 90000, createdAt: now - 86400 });
+    add({ buyer: OTHER_4, beneficiary: ME, amount: "0.03", concept: "Consultoría", status: "approved", deadline: now + 50000, createdAt: now - 100000 });
+    add({ buyer: ME, beneficiary: OTHER_1, amount: "0.2", concept: "Auditoría", status: "paid", deadline: now - 5000, createdAt: now - 500000 });
+    add({ buyer: ME, beneficiary: OTHER_2, amount: "0.015", concept: "Gastos de viaje", status: "rejected", deadline: now + 40000, createdAt: now - 90000, reason: "Fuera de presupuesto" });
+    add({ buyer: OTHER_3, beneficiary: OTHER_2, amount: "0.01", concept: "Prueba de integración", status: "refunded", deadline: now - 30000, createdAt: now - 300000, reason: "Vencida" });
+
+    state.totals = computeTotals();
+    render();
+  }
+
+  function add(order) {
+    const id = ++demoOrderId;
+    state.orders.push({
+      id,
+      buyer: order.buyer,
+      beneficiary: order.beneficiary,
+      amount: parseUnits(order.amount),
+      createdAt: order.createdAt,
+      deadline: order.deadline,
+      status: order.status,
+      concept: order.concept,
+      reason: order.reason ?? "",
+    });
+    return id;
+  }
+
+  function computeTotals() {
+    let escrowed = 0n;
+    let approved = 0n;
+    let paid = 0n;
+    let refunded = 0n;
+    for (const order of state.orders) {
+      if (order.status === "pending") escrowed += order.amount;
+      else if (order.status === "approved") approved += order.amount;
+      else if (order.status === "paid") paid += order.amount;
+      else if (order.status === "refunded") refunded += order.amount;
+    }
+    return { escrowed, approved, paid, refunded };
+  }
+
+  /* ---------------- acciones ---------------- */
+
+  async function createOrder(payload) {
+    if (state.mode === "demo") {
+      if (state.paused) {
+        toast("Las órdenes nuevas están pausadas", "error");
+        return;
+      }
+      const id = add({
+        buyer: state.wallet.address,
+        beneficiary: payload.beneficiary,
+        amount: payload.amountText,
+        concept: payload.concept,
+        status: "pending",
+        deadline: Math.floor(Date.now() / 1000) + state.windowSeconds,
+        createdAt: Math.floor(Date.now() / 1000),
+      });
+      state.totals = computeTotals();
+      render();
+      toast(`Orden #${id} creada`, "ok");
+      return;
+    }
+
+    try {
+      state.busy = true;
+      const flow = new window.ethers.Contract(state.contract, ABI, state.signer);
+
+      if (state.native) {
+        await (await flow.createOrder(payload.beneficiary, payload.amount, payload.concept, { value: payload.amount })).wait();
+      } else {
+        const token = new window.ethers.Contract(state.tokenAddress, TOKEN_ABI, state.signer);
+        const allowance = await token.allowance(state.wallet.address, state.contract);
+        if (BigInt(allowance) < payload.amount) {
+          await (await token.approve(state.contract, window.ethers.MaxUint256)).wait();
+        }
+        await (await flow.createOrder(payload.beneficiary, payload.amount, payload.concept)).wait();
+      }
+
+      await refreshLive();
+      toast("Orden creada", "ok");
+    } catch (error) {
+      toast(error?.shortMessage ?? error?.message ?? "No se pudo crear", "error");
+    } finally {
+      state.busy = false;
+      render();
+    }
+  }
+
+  async function act(kind, orderId, reason = "") {
+    const order = byId(orderId);
+    if (!order) return;
+
+    if (state.mode === "demo") {
+      if (kind === "approve") {
+        order.status = "approved";
+        toast(`Orden #${orderId} aprobada`, "ok");
+      } else if (kind === "reject") {
+        order.status = "rejected";
+        order.reason = reason || "Rechazada por el autorizador";
+        toast(`Orden #${orderId} rechazada`, "ok");
+      } else if (kind === "claim") {
+        order.status = "paid";
+        state.wallet.balance += order.amount;
+        toast(`Cobraste ${money(order.amount)}`, "ok");
+      } else if (kind === "refund") {
+        order.status = "refunded";
+        state.wallet.balance += order.amount;
+        toast(`Recibiste el reembolso de ${money(order.amount)}`, "ok");
+      }
+      state.totals = computeTotals();
+      closeDrawer();
+      render();
+      return;
+    }
+
+    try {
+      const flow = new window.ethers.Contract(state.contract, ABI, state.signer);
+      let tx;
+      if (kind === "approve") tx = await flow.approve(orderId);
+      else if (kind === "reject") tx = await flow.reject(orderId, reason || "Rechazada por el autorizador");
+      else if (kind === "claim") tx = await flow.claim(orderId);
+      else if (kind === "refund") tx = await flow.refund(orderId);
+
+      await tx.wait();
+      closeDrawer();
+      await refreshLive();
+      toast("Transacción confirmada", "ok");
+    } catch (error) {
+      toast(error?.shortMessage ?? error?.message ?? "La transacción falló", "error");
+    }
+  }
+
+  /* ---------------- cadena ---------------- */
+
+  async function connectChain() {
+    if (!window.ethereum) {
+      toast("No hay wallet en este navegador. Sigues en modo demo.", "error");
+      return;
+    }
+    if (!window.ethers) {
+      toast("No se pudo cargar ethers.js (revisa tu conexión)", "error");
+      return;
+    }
+    if (!state.contract) {
+      showView("settings");
+      toast("Configura la dirección del contrato", "error");
+      return;
+    }
+
+    try {
+      const provider = new window.ethers.BrowserProvider(window.ethereum);
+      await provider.send("eth_requestAccounts", []);
+      const signer = await provider.getSigner();
+      const network = await provider.getNetwork();
+      const address = await signer.getAddress();
+
+      const flow = new window.ethers.Contract(state.contract, ABI, provider);
+      const tokenAddress = await flow.token();
+      const native = tokenAddress === window.ethers.ZeroAddress;
+
+      let token = null;
+      let decimals = 18;
+      let symbol = "ETH";
+
+      if (!native) {
+        token = new window.ethers.Contract(tokenAddress, TOKEN_ABI, provider);
+        decimals = Number(await token.decimals());
+        symbol = await token.symbol();
+      }
+
+      state.mode = "live";
+      state.chain = provider;
+      state.signer = signer;
+      state.native = native;
+      state.token = token;
+      state.tokenAddress = native ? null : tokenAddress;
+      state.decimals = decimals;
+      state.symbol = symbol;
+      state.chainId = Number(network.chainId);
+      state.chainLabel = `chain ${network.chainId}`;
+      state.wallet.address = address;
+
+      el("walletBtn").textContent = shortAddress(address);
+      el("netDot").className = "dot";
+      el("netLabel").textContent = state.chainLabel;
+      el("modeChip").textContent = "live";
+      el("modeChip").className = "chip live";
+
+      await refreshLive();
+      toast("Wallet conectada", "ok");
+    } catch (error) {
+      toast(error?.shortMessage ?? error?.message ?? "No se pudo conectar", "error");
+    }
+  }
+
+  async function refreshLive() {
+    const flow = new window.ethers.Contract(state.contract, ABI, state.chain);
+    const [count, escrowed, approved, paid, refunded, authorizer, owner, paused, windowSeconds] = await Promise.all([
+      flow.orderCount(),
+      flow.totalEscrowed(),
+      flow.totalApproved(),
+      flow.totalPaid(),
+      flow.totalRefunded(),
+      flow.authorizer(),
+      flow.owner(),
+      flow.paused(),
+      flow.approvalWindow(),
+    ]);
+
+    state.authorizerAddress = authorizer;
+    state.ownerAddress = owner;
+    state.paused = paused;
+    state.windowSeconds = Number(windowSeconds);
+    state.totals = {
+      escrowed: BigInt(escrowed),
+      approved: BigInt(approved),
+      paid: BigInt(paid),
+      refunded: BigInt(refunded),
+    };
+    state.wallet.balance = state.native
+      ? await state.chain.getBalance(state.wallet.address)
+      : await state.token.balanceOf(state.wallet.address);
+
+    const ids = [];
+    for (let id = count; id > 0n && ids.length < 12; id -= 1n) ids.push(id);
+
+    const raw = await Promise.all(ids.map((id) => flow.orderInfo(id)));
+    state.orders = raw.map((item, index) => ({
+      id: Number(ids[index]),
+      buyer: item.order.buyer,
+      beneficiary: item.order.beneficiary,
+      amount: BigInt(item.order.amount),
+      createdAt: Number(item.order.createdAt),
+      deadline: Number(item.order.deadline),
+      status: STATUS[Number(item.order.status)] ?? "pending",
+      concept: item.concept,
+      reason: item.reason,
+    }));
+
+    render();
+  }
+
+  /* ---------------- render ---------------- */
+
+  function render() {
+    renderNav();
+    renderKpis();
+    renderFlow();
+    renderFeed();
+    renderOrders();
+    renderSettings();
+    if (state.selected) renderDrawer(state.selected);
+  }
+
+  function renderNav() {
+    const open = state.orders.filter((order) => order.status === "pending" || order.status === "approved").length;
+    el("navCount").textContent = String(open);
+  }
+
+  function renderKpis() {
+    const counts = state.orders.reduce((acc, order) => {
+      acc[order.status] = (acc[order.status] ?? 0) + 1;
+      return acc;
+    }, {});
+
+    const cards = [
+      { label: "En escrow", value: state.totals.escrowed, sub: plural(counts.pending ?? 0, "orden en espera", "órdenes en espera"), accent: "var(--amber)" },
+      { label: "Aprobado por cobrar", value: state.totals.approved, sub: plural(counts.approved ?? 0, "lista para reclamar", "listas para reclamar"), accent: "var(--blue)" },
+      { label: "Pagado histórico", value: state.totals.paid, sub: plural(counts.paid ?? 0, "orden liquidada", "órdenes liquidadas"), accent: "var(--mint)" },
+      { label: "Devuelto", value: state.totals.refunded, sub: `${plural(counts.refunded ?? 0, "devuelta", "devueltas")} · ${plural(counts.rejected ?? 0, "rechazada", "rechazadas")}`, accent: "var(--violet)" },
+    ];
+
+    el("kpis").innerHTML = cards.map((card) => `
+      <div class="kpi" style="--accent:${card.accent}">
+        <div class="k-label">${card.label}</div>
+        <div class="k-value">${formatUnits(card.value)}<small>${esc(state.symbol)}</small></div>
+        <div class="k-sub">${card.sub}</div>
+      </div>`).join("");
+  }
+
+  function renderFlow() {
+    const pending = state.orders.filter((order) => order.status === "pending");
+    const approved = state.orders.filter((order) => order.status === "approved");
+    const paid = state.orders.filter((order) => order.status === "paid");
+
+    const sum = (list) => list.reduce((total, order) => total + order.amount, 0n);
+
+    el("flow").innerHTML = `
+      <div class="step" style="--accent:var(--amber)">
+        <span class="s-num">PASO 1</span>
+        <h3>Comprador paga</h3>
+        <span class="s-role">deposita en escrow</span>
+        <span class="s-value">${pending.length}<small>${pending.length === 1 ? "orden" : "órdenes"}</small></span>
+        <span class="s-role">${money(sum(pending))} retenidos</span>
+      </div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="step" style="--accent:var(--blue)">
+        <span class="s-num">PASO 2</span>
+        <h3>Autorizador aprueba</h3>
+        <span class="s-role">valida y libera</span>
+        <span class="s-value">${approved.length}<small>${approved.length === 1 ? "lista" : "listas"}</small></span>
+        <span class="s-role">${money(sum(approved))} por cobrar</span>
+      </div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="step" style="--accent:var(--mint)">
+        <span class="s-num">PASO 3</span>
+        <h3>Receptor cobra</h3>
+        <span class="s-role">retira el pago</span>
+        <span class="s-value">${paid.length}<small>${paid.length === 1 ? "pagada" : "pagadas"}</small></span>
+        <span class="s-role">${money(sum(paid))} liquidados</span>
+      </div>`;
+  }
+
+  function renderFeed() {
+    const recent = [...state.orders].sort((a, b) => b.createdAt - a.createdAt).slice(0, 6);
+
+    el("feed").innerHTML = recent.length
+      ? recent.map((order) => `
+          <div class="feed-row" data-order="${order.id}" role="button" tabindex="0">
+            <span class="f-ico">${order.status === "paid" ? "✓" : order.status === "rejected" ? "✕" : order.status === "refunded" ? "↩" : order.status === "approved" ? "⇄" : "…"}</span>
+            <span class="f-main">
+              <strong>${esc(order.concept)}</strong>
+              <small>#${order.id} · ${shortAddress(order.buyer)} → ${shortAddress(order.beneficiary)}</small>
+            </span>
+            <span class="f-amount">${formatUnits(order.amount)} ${esc(state.symbol)}</span>
+            <span class="badge ${order.status}">${STATUS_LABEL[order.status]}</span>
+          </div>`).join("")
+      : '<p class="empty">Sin movimiento todavía. Crea la primera orden.</p>';
+
+    el("feed").querySelectorAll("[data-order]").forEach((node) => {
+      node.addEventListener("click", () => openOrder(Number(node.dataset.order)));
+    });
+  }
+
+  function filteredOrders() {
+    if (state.filter === "all") return state.orders;
+    return state.orders.filter((order) => order.status === state.filter);
+  }
+
+  function renderOrders() {
+    const filters = [
+      ["all", "Todas"],
+      ["pending", "Pendientes"],
+      ["approved", "Aprobadas"],
+      ["paid", "Pagadas"],
+      ["rejected", "Rechazadas"],
+      ["refunded", "Devueltas"],
+    ];
+
+    el("filters").innerHTML = filters.map(([value, label]) => {
+      const count = value === "all" ? state.orders.length : state.orders.filter((order) => order.status === value).length;
+      return `<button class="filter ${state.filter === value ? "active" : ""}" data-filter="${value}">${label} <span style="opacity:.6">${count}</span></button>`;
+    }).join("");
+
+    el("filters").querySelectorAll("[data-filter]").forEach((node) => {
+      node.addEventListener("click", () => {
+        state.filter = node.dataset.filter;
+        renderOrders();
+      });
+    });
+
+    const list = filteredOrders().slice().sort((a, b) => b.id - a.id);
+
+    el("ordersBody").innerHTML = list.length
+      ? list.map((order) => {
+          const actions = [];
+          if (canApprove(order)) actions.push(`<button class="btn tiny ok" data-act="approve" data-id="${order.id}">Aprobar</button>`);
+          if (canReject(order)) actions.push(`<button class="btn tiny danger" data-act="reject" data-id="${order.id}">Rechazar</button>`);
+          if (canClaim(order)) actions.push(`<button class="btn tiny ok" data-act="claim" data-id="${order.id}">Cobrar</button>`);
+          if (canRefund(order)) actions.push(`<button class="btn tiny" data-act="refund" data-id="${order.id}">Reembolso</button>`);
+
+          return `
+            <div class="trow" data-open="${order.id}">
+              <span class="id">#${order.id}</span>
+              <span class="concept">${esc(order.concept)}
+                <small>${shortAddress(order.buyer)} → ${shortAddress(order.beneficiary)}</small>
+              </span>
+              <span class="party">${sameAddress(order.beneficiary, state.wallet.address) ? "cobras tú" : sameAddress(order.buyer, state.wallet.address) ? "pagaste tú" : "tercero"}</span>
+              <span class="amount">${formatUnits(order.amount)}<small>${esc(state.symbol)}</small></span>
+              <span class="deadline ${isExpired(order) ? "over" : ""}">${order.status === "pending" ? remaining(order.deadline) : STATUS_LABEL[order.status]}</span>
+              <span class="actions">${actions.join("")}</span>
+            </div>`;
+        }).join("")
+      : '<p class="empty">No hay órdenes en este filtro.</p>';
+
+    el("ordersBody").querySelectorAll("[data-open]").forEach((node) => {
+      node.addEventListener("click", (event) => {
+        if (event.target.closest("[data-act]")) return;
+        openOrder(Number(node.dataset.open));
+      });
+    });
+
+    el("ordersBody").querySelectorAll("[data-act]").forEach((node) => {
+      node.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const id = Number(node.dataset.id);
+        if (node.dataset.act === "reject") {
+          openOrder(id);
+          return;
+        }
+        act(node.dataset.act, id);
+      });
+    });
+  }
+
+  function renderSettings() {
+    el("settingsMode").textContent = state.native ? "ETH" : state.symbol;
+    if (document.activeElement !== el("cfgContract")) el("cfgContract").value = state.contract;
+
+    if (document.activeElement !== el("cfgWindow")) {
+      el("cfgWindow").value = Math.round(state.windowSeconds / 3600);
+    }
+    if (document.activeElement !== el("cfgAuthorizer")) {
+      el("cfgAuthorizer").value = state.authorizerAddress ?? "";
+    }
+
+    el("pauseBtn").textContent = state.paused ? "Reactivar órdenes" : "Pausar nuevas órdenes";
+    el("settingsMeta").innerHTML = `
+      <div><span>Dueño</span><b>${shortAddress(state.ownerAddress)}</b></div>
+      <div><span>Autorizador</span><b>${shortAddress(state.authorizerAddress)}</b></div>
+      <div><span>Ventana</span><b>${Math.round(state.windowSeconds / 3600)} h</b></div>
+      <div><span>Estado</span><b>${state.paused ? "pausado" : "activo"}</b></div>
+      <div><span>Órdenes</span><b>${state.orders.length}</b></div>`;
+
+    const isOwner = sameAddress(state.wallet.address, state.ownerAddress);
+    el("settingsHint").textContent = state.mode === "demo"
+      ? "En modo demo los ajustes se aplican solo a la simulación."
+      : isOwner
+        ? "Eres el dueño: puedes cambiar autorizador, ventana y pausa."
+        : "Conecta la wallet del dueño para cambiar estos ajustes.";
+  }
+
+  /* ---------------- cajón ---------------- */
+
+  function openOrder(id) {
+    const order = byId(id);
+    if (!order) return;
+    state.selected = id;
+    renderDrawer(id);
+    el("scrim").hidden = false;
+    el("drawer").hidden = false;
+  }
+
+  function closeDrawer() {
+    el("scrim").hidden = true;
+    el("drawer").hidden = true;
+    state.selected = null;
+  }
+
+  function renderDrawer(id) {
+    const order = byId(id);
+    if (!order) return;
+
+    el("dTitle").textContent = `Orden #${order.id}`;
+    el("dSub").textContent = new Date(order.createdAt * 1000).toLocaleString("es");
+    el("dAmount").innerHTML = `${formatUnits(order.amount)}<small>${esc(state.symbol)}</small>`;
+
+    el("dMeta").innerHTML = `
+      <div><span>Concepto</span><b>${esc(order.concept)}</b></div>
+      <div><span>Comprador</span><b>${shortAddress(order.buyer)}${sameAddress(order.buyer, state.wallet.address) ? " (tú)" : ""}</b></div>
+      <div><span>Receptor</span><b>${shortAddress(order.beneficiary)}${sameAddress(order.beneficiary, state.wallet.address) ? " (tú)" : ""}</b></div>
+      <div><span>Autorizador</span><b>${shortAddress(state.authorizerAddress)}${sameAddress(state.authorizerAddress, state.wallet.address) ? " (tú)" : ""}</b></div>
+      <div><span>Plazo</span><b>${order.status === "pending" ? remaining(order.deadline) : new Date(order.deadline * 1000).toLocaleDateString("es")}</b></div>
+      ${order.reason ? `<div><span>Motivo</span><b>${esc(order.reason)}</b></div>` : ""}`;
+
+    const approvedOrLater = ["approved", "paid"].includes(order.status);
+    const paid = order.status === "paid";
+
+    const steps = [
+      {
+        title: "Comprador paga",
+        sub: `${shortAddress(order.buyer)} depositó ${formatUnits(order.amount)} ${state.symbol}`,
+        cls: "done",
+        mark: "1",
+      },
+      {
+        title: "Autorizador aprueba",
+        sub: order.status === "rejected"
+          ? `Rechazada${order.reason ? `: ${order.reason}` : ""}`
+          : order.status === "refunded"
+            ? "No llegó a aprobarse"
+            : approvedOrLater
+              ? "Pago liberado para el receptor"
+              : isExpired(order)
+                ? "Plazo vencido: el comprador puede reclamar"
+                : "Esperando aprobación",
+        cls: order.status === "rejected" || order.status === "refunded" ? "fail" : approvedOrLater ? "done" : "active",
+        mark: "2",
+      },
+      {
+        title: "Receptor cobra",
+        sub: paid
+          ? `Cobrado por ${shortAddress(order.beneficiary)}`
+          : order.status === "approved"
+            ? "Pendiente de que el receptor lo retire"
+            : "Aún no disponible",
+        cls: paid ? "done" : order.status === "approved" ? "active" : "",
+        mark: "3",
+      },
+    ];
+
+    el("dTimeline").innerHTML = steps.map((step) => `
+      <div class="tl-step ${step.cls}">
+        <span class="tl-dot">${step.cls === "done" ? "✓" : step.cls === "fail" ? "✕" : step.mark}</span>
+        <div>
+          <div class="tl-title">${step.title}</div>
+          <div class="tl-sub">${esc(step.sub)}</div>
+        </div>
+      </div>`).join("");
+
+    const actions = [];
+    if (canApprove(order)) actions.push(`<button class="btn ok" data-drawer-act="approve">Aprobar pago</button>`);
+    if (canReject(order)) actions.push(`<button class="btn danger" data-drawer-act="reject">Rechazar</button>`);
+    if (canClaim(order)) actions.push(`<button class="btn primary" data-drawer-act="claim">Cobrar ${formatUnits(order.amount)} ${state.symbol}</button>`);
+    if (canRefund(order)) actions.push(`<button class="btn" data-drawer-act="refund">Reclamar reembolso</button>`);
+
+    el("dActions").innerHTML = actions.join("") || '<p class="hint">No hay acciones disponibles para tu wallet en esta orden.</p>';
+
+    el("dActions").querySelectorAll("[data-drawer-act]").forEach((node) => {
+      node.addEventListener("click", () => {
+        const kind = node.dataset.drawerAct;
+        if (kind === "reject") {
+          el("dActions").innerHTML = `
+            <div class="field" style="width:100%">
+              <label for="rejectReason">Motivo del rechazo</label>
+              <input id="rejectReason" maxlength="160" placeholder="Ej. importe incorrecto" />
+            </div>
+            <div class="btn-row" style="width:100%">
+              <button class="btn danger" id="confirmReject">Confirmar rechazo</button>
+              <button class="btn" id="cancelReject">Cancelar</button>
+            </div>`;
+          el("confirmReject").addEventListener("click", () => act("reject", order.id, el("rejectReason").value.trim()));
+          el("cancelReject").addEventListener("click", () => renderDrawer(order.id));
+          return;
+        }
+        act(kind, order.id);
+      });
+    });
+  }
+
+  /* ---------------- navegación ---------------- */
+
+  function showView(view) {
+    state.view = view;
+    document.querySelectorAll(".view").forEach((section) => {
+      section.hidden = section.id !== `view-${view}`;
+    });
+    document.querySelectorAll(".nav-item").forEach((node) => {
+      node.classList.toggle("active", node.dataset.view === view);
+    });
+
+    const titles = {
+      overview: ["Resumen", "Comprador paga · autorizador aprueba · receptor cobra"],
+      orders: ["Órdenes", "Filtra, revisa el detalle y actúa según tu rol"],
+      settings: ["Ajustes", "Contrato, autorizador, ventana de aprobación y pausa"],
+    };
+    el("viewTitle").textContent = titles[view][0];
+    el("viewSub").textContent = titles[view][1];
+  }
+
+  function openModal() {
+    el("modal").hidden = false;
+    el("mHint").textContent = `El importe queda en escrow hasta que ${shortAddress(state.authorizerAddress)} apruebe.`;
+    setTimeout(() => el("fBeneficiary").focus(), 50);
+  }
+
+  function closeModal() {
+    el("modal").hidden = true;
+    el("fBeneficiary").value = "";
+    el("fAmount").value = "";
+    el("fConcept").value = "";
+  }
+
+  /* ---------------- arranque ---------------- */
+
+  function bind() {
+    document.querySelectorAll(".nav-item").forEach((node) => {
+      node.addEventListener("click", () => showView(node.dataset.view));
+    });
+
+    document.querySelectorAll("[data-goto]").forEach((node) => {
+      node.addEventListener("click", () => showView(node.dataset.goto));
+    });
+
+    el("walletBtn").addEventListener("click", connectChain);
+    el("newOrderBtn").addEventListener("click", openModal);
+    el("closeModal").addEventListener("click", closeModal);
+    el("cancelOrderBtn").addEventListener("click", closeModal);
+    el("createOrderBtn").addEventListener("click", async () => {
+      const beneficiary = el("fBeneficiary").value.trim();
+      const amountText = el("fAmount").value.trim();
+      const concept = el("fConcept").value.trim();
+
+      if (!window.ethers && state.mode === "live") {
+        toast("Falta ethers.js", "error");
+        return;
+      }
+      const validAddress = state.mode === "live"
+        ? window.ethers.isAddress(beneficiary)
+        : /^0x[0-9a-fA-F]{40}$/.test(beneficiary);
+
+      if (!validAddress) { toast("Dirección del receptor inválida", "error"); return; }
+      if (!concept) { toast("Escribe un concepto", "error"); return; }
+
+      let amount;
+      try {
+        amount = parseUnits(amountText);
+      } catch {
+        toast("Importe inválido", "error");
+        return;
+      }
+      if (amount === 0n) { toast("El importe debe ser mayor que cero", "error"); return; }
+      if (state.native && amount > state.wallet.balance) {
+        toast("Saldo insuficiente", "error");
+        return;
+      }
+
+      await createOrder({ beneficiary, amount, amountText, concept });
+      closeModal();
+    });
+
+    el("scrim").addEventListener("click", closeDrawer);
+    el("closeDrawer").addEventListener("click", closeDrawer);
+
+    el("saveContract").addEventListener("click", () => {
+      state.contract = el("cfgContract").value.trim();
+      localStorage.setItem("fluxpay.contract", state.contract);
+      toast("Dirección guardada", "ok");
+    });
+    el("connectBtn").addEventListener("click", connectChain);
+
+    el("saveWindow").addEventListener("click", async () => {
+      const hours = Number(el("cfgWindow").value);
+      if (!Number.isInteger(hours) || hours < 1 || hours > 720) {
+        toast("La ventana debe estar entre 1 y 720 horas", "error");
+        return;
+      }
+      if (state.mode === "demo") {
+        state.windowSeconds = hours * 3600;
+        render();
+        toast("Ventana actualizada", "ok");
+        return;
+      }
+      try {
+        const flow = new window.ethers.Contract(state.contract, ABI, state.signer);
+        await (await flow.setApprovalWindow(hours * 3600)).wait();
+        await refreshLive();
+        toast("Ventana actualizada", "ok");
+      } catch (error) {
+        toast(error?.shortMessage ?? error?.message ?? "No se pudo actualizar", "error");
+      }
+    });
+
+    el("saveAuthorizer").addEventListener("click", async () => {
+      const address = el("cfgAuthorizer").value.trim();
+      if (state.mode === "demo") {
+        if (!/^0x[0-9a-fA-F]{40}$/.test(address)) { toast("Dirección inválida", "error"); return; }
+        state.authorizerAddress = address;
+        render();
+        toast("Autorizador actualizado (demo)", "ok");
+        return;
+      }
+      try {
+        if (!window.ethers.isAddress(address)) { toast("Dirección inválida", "error"); return; }
+        const flow = new window.ethers.Contract(state.contract, ABI, state.signer);
+        await (await flow.setAuthorizer(address)).wait();
+        await refreshLive();
+        toast("Autorizador actualizado", "ok");
+      } catch (error) {
+        toast(error?.shortMessage ?? error?.message ?? "No se pudo actualizar", "error");
+      }
+    });
+
+    el("pauseBtn").addEventListener("click", async () => {
+      const next = !state.paused;
+      if (state.mode === "demo") {
+        state.paused = next;
+        render();
+        toast(next ? "Órdenes pausadas" : "Órdenes reactivadas");
+        return;
+      }
+      try {
+        const flow = new window.ethers.Contract(state.contract, ABI, state.signer);
+        await (await flow.setPaused(next)).wait();
+        await refreshLive();
+        toast(next ? "Órdenes pausadas" : "Órdenes reactivadas");
+      } catch (error) {
+        toast(error?.shortMessage ?? error?.message ?? "No se pudo cambiar", "error");
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      if (!el("modal").hidden) closeModal();
+      else if (!el("drawer").hidden) closeDrawer();
+    });
+  }
+
+  state.contract = localStorage.getItem("fluxpay.contract") ?? "";
+  const params = new URLSearchParams(location.search);
+  if (params.get("contract")) state.contract = params.get("contract");
+
+  bind();
+  seedDemo();
+  showView("overview");
+})();
+</script>
+</body>
+</html>
